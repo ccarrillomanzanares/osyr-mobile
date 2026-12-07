@@ -15,6 +15,8 @@ class PythonRuntime(private val context: Context) {
     val falkenDir = File(files, "falken")
     val osyrDir = File(files, "osyr")
     private val binDir = File(files, "bin")
+    /** What lasts as long as the app's process: which view is on show (Falken's runtime folder). */
+    val runDir = File(files, "run")
     val home = File(files, "home")  // the person's data: ~/Notes, ~/Calendar…, private to the app
     private val nativeDir = File(context.applicationInfo.nativeLibraryDir)
     val launcher = File(nativeDir, "libpylaunch.so")
@@ -36,10 +38,19 @@ class PythonRuntime(private val context: Context) {
         python3.delete()
         Os.symlink(launcher.path, python3.path)
         home.mkdirs()
+        resetRunDir()
         writeCaBundle()
     }
 
     val caBundle = File(files, "cacerts.pem")
+
+    /** Private (0700) and empty: the view files of an earlier run are not a view on show. A holder that was
+     *  still alive ends when its lock file is gone. */
+    private fun resetRunDir() {
+        runDir.mkdirs()
+        runDir.listFiles()?.forEach { it.deleteRecursively() }  // the folder itself stays: it is watched
+        Os.chmod(runDir.path, 448)  // 0700
+    }
 
     /**
      * Android's own certificate authorities as one file for Python's OpenSSL: the folder names its files by
@@ -90,9 +101,17 @@ class PythonRuntime(private val context: Context) {
         env["PYTHONUTF8"] = "1"
         env["FALKEN_LIB"] = falkenDir.path
         env["FALKEN_APPS"] = File(falkenDir, "apps").path
-        env["FALKEN_VIEW_CMD"] = "none"  // views are drawn by the app, not by a terminal
+        env["FALKEN_RUNTIME"] = runDir.path
+        // views are drawn by the app: the "window" Falken starts is a process that only holds the view open
+        env["FALKEN_VIEW_CMD"] = viewCommand(osyrDir)
         pb.directory(home)
         pb.redirectErrorStream(false)  // the protocol is only on stdout; stderr is the log
         return pb
+    }
+
+    companion object {
+        /** FALKEN_VIEW_CMD: a JSON list; {app} is filled in by the Falken host. */
+        fun viewCommand(osyrDir: File): String =
+            org.json.JSONArray(listOf("python3", File(osyrDir, "phone_view.py").path, "hold", "{app}")).toString()
     }
 }
