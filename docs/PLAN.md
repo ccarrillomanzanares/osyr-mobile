@@ -244,3 +244,12 @@ with Xiaomi's HyperOS 2.0 (build 2.0.221.0). What it changes in this plan:
   call as a child process 0.34 s (0.47 s cold), the whole trial 3.5 s; unpacking at first start a few seconds. The
   official CPython package with the launcher is kept; Chaquopy is not needed. Test APKs go to an unlisted address
   under `ccmai.org/osyr/releases/mobile/` (outside the `ccmaiorg` mirror).
+- 7 Dec 2026, **phase 1 done**: the agent's core is a library in OSYR (`osyr/agent/`: apps, rules, core, ui),
+  used by `osyr-chat` and by the phone (merged in OSYR fadd262 with Carlos's yes; the laptop unchanged: same
+  prompt and tools byte for byte, all host-side tests pass; reviewed independently). The phone copies it with
+  `scripts/osyr-sync.sh` and runs it behind `osyr_phone.py` (a line protocol), with the phone's wording of the
+  applications paragraph (`prompt_text(phone=True)`).
+- 7 Dec 2026, **v0.1.0-dev** sent to Carlos: chat screen, questions with Yes/No/Always, the provider settings (key
+  encrypted with the Android Keystore, key header), Notes and Agenda. Checked on the VPS with OSYR's scripted model
+  (`tests/bridge_live.py`); not yet with the 35B nor on the phone. Missing for v0.1.0: the applications' views on
+  the screen, reminders as notifications, the phone's wording of a few questions ("It is not on this computer").
