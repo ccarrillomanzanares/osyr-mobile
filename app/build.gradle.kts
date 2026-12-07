@@ -24,8 +24,8 @@ android {
         applicationId = "org.ccmai.osyr"
         minSdk = 29
         targetSdk = 36
-        versionCode = 12
-        versionName = "0.1.0-dev9"
+        versionCode = 13
+        versionName = "0.1.0-dev10"
         buildConfigField("String", "DIAG_URL", "\"https://ccmai.org/osyr-diag/upload\"")
         buildConfigField("String", "DIAG_TOKEN", "\"$diagToken\"")
         ndk { abiFilters += "arm64-v8a" }

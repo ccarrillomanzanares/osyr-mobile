@@ -36,7 +36,9 @@ class OsyrApp : Application() {
         session.onTurnDone = {
             views.refreshOpen()
             Reminders.check(this, "due")  // the agenda may have changed: the next alarm is set again
+            Sync.afterTurn(this)  // the conversation (and maybe notes or the agenda) changed
         }
         Reminders.check(this, "due")
+        Sync.schedule(this)  // (if joined: the periodic sync, set again after an update)
     }
 }

@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Device sync: the periodic sync runs only with network (JobScheduler's network constraint needs it). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:name=".OsyrApp"
@@ -33,6 +35,15 @@
             android:name=".ReportActivity"
             android:exported="false"
             android:label="Send a problem report" />
+        <activity
+            android:name=".SyncActivity"
+            android:exported="false"
+            android:label="Sync"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode" />
+        <service
+            android:name=".SyncJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver
             android:name=".ReminderReceiver"
             android:exported="false" />

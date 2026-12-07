@@ -6,7 +6,12 @@ Every string the core gives to say, text, ask and ask_yes can carry text the mod
 from outside (a note's title, a mail's subject, a web page, the name of a wifi network): clean() it before
 it is drawn. On a terminal a control character can move the cursor or erase a line, and a direction mark
 can show one command and run another; on a screen, an invisible or reversed text can mislead the same way.
+
+A UI that speaks the answer and listens while it does (the laptop's conversation mode, osyr/talk.py; a
+phone's own speech later) does it through the voice methods at the end of UI: the core never speaks and
+never listens itself. What it hears is the person's request only as far as turn(heard=True) says.
 """
+import contextlib
 import unicodedata
 
 # What is shown comes in part from outside: the characters that move the cursor, erase lines or turn the
@@ -31,6 +36,11 @@ def clean(text):
     return "".join(out)
 
 
+class BargeIn(Exception):
+    """The person spoke over the answer (a UI that listens): UI.text raises it, and the answer stops
+    where it is. What was written stays; a tool call it was writing does not run."""
+
+
 class UI:
     """The default: nobody to ask. Every question is answered "no" (nothing that asks runs) and
     nothing is shown. A program that shows the chat subclasses it.
@@ -50,6 +60,21 @@ class UI:
     event(kind, **data)
                 what happened, for a screen that draws more than lines ('tool', 'result', 'answer');
                 the default ignores it
+
+    The voice (a UI that says the answer as it is written and listens while it does; the default
+    neither speaks nor listens):
+    turn_starts(heard), turn_ends()
+                a turn begins (heard: its words came from a microphone that hears the room) and ends
+    request_starts()
+                a request to the model begins (one turn makes several; a retried one too): what was
+                half said of the one before is dropped
+    text(piece) may raise BargeIn: the person spoke over the answer
+    text_ends(written)
+                the answer of one request is complete (written: it had text): the rest is said; the
+                default ends it with text("\n"). Not called when the answer was spoken over
+    interrupted() -> bool
+                did the person speak while the tools ran? The turn then ends before its next request
+    working()   a context around each tool call ("one moment" when it is slow)
     """
 
     DIM = ""
@@ -72,3 +97,22 @@ class UI:
 
     def event(self, kind, **data):
         pass
+
+    def turn_starts(self, heard=False):
+        pass
+
+    def turn_ends(self):
+        pass
+
+    def request_starts(self):
+        pass
+
+    def text_ends(self, written):
+        if written:
+            self.text("\n")
+
+    def interrupted(self):
+        return False
+
+    def working(self):
+        return contextlib.nullcontext()

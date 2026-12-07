@@ -79,7 +79,11 @@ logs, the Falken audit log of the other device (each device undoes its own chang
 - Laptop: a user service (`osyr-sync`), off by default, started by `osyr sync on`; it connects, sends what changed,
   takes what is new, every few minutes and after every change of an application.
 - Phone: when the app is open, after every turn that changed something, and every 15 minutes in the background
-  (Android's WorkManager, only with network).
+  (Android's JobScheduler, only with network; no new dependency). Made on 7 Dec 2026 (v0.1.0-dev10): the phone
+  only joins (`osyr sync on` and `add` stay on the laptop); menu "Sync" (`SyncActivity`), `Sync.kt` and
+  `app/src/main/python/phone_sync.py`, which runs `osyr/sync/cli.py`'s own functions; a key change is asked
+  on the screen, never taken without the person. `scripts/osyr-sync.sh` copies `osyr/sync` (OSYR=~/osyr-sync
+  until the branch is merged).
 - Tests: the server and two devices simulated on the VPS (two folders, two processes), every case of section 4 with
   a test, and an attacker's server (one that swaps, replays or drops items) that the devices must catch; then the
   laptop in QEMU and the phone; then Carlos's laptop and phone.

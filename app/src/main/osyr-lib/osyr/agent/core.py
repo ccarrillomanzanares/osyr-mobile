@@ -27,7 +27,7 @@ from .apps import Applications
 from .rules import (ASKS, LATER, OUTSIDE_NOTE, RISK, TAINTED_SAID, TYPED_KEPT, app_words, capability_meta,  # noqa: F401
                     confirm_failed, declined, falken_outside, gives_consent, handover_view, http_error_body,
                     kept_for_later_by, model_said, msg_chars, pinfo, sealed, undoable, words_of)
-from .ui import UI
+from .ui import UI, BargeIn
 
 MAX_REPLY = 2048     # maximum reply tokens
 HISTORY_SHARE = 0.75  # the conversation fits in 75% of the context
@@ -186,6 +186,9 @@ class Agent:
         #   file  the conversation it is about          open  held with a remote provider: no question
         #   said  {provider: yes or no}, as answered or remembered for that file (memory.agreed)
         self.digest = {"text": "", "file": "", "open": False, "said": {}}
+        # The turn running came from a microphone that hears the room (turn(heard=True)): no saved
+        # "always" counts in it (saved_rules)
+        self.heard = False
 
     def context(self, provider):
         return Context(provider, self)
@@ -259,6 +262,19 @@ class Agent:
             return messages[:i] + [dict(first, content=note + "\n\n" + first["content"])] + messages[i + 1:]
         return messages[:i] + [{"role": "user", "content": note}] + messages[i:]
 
+    def voice(self, name, *args):
+        """One of the UI's voice methods (ui.py), or the default's for a UI that has not got it (one
+        written before them, or that does not subclass UI): it neither speaks nor listens."""
+        own = getattr(self.ui, name, None)
+        return own(*args) if own is not None else getattr(UI, name)(self.ui, *args)
+
+    def saved_rules(self):
+        """The saved "always" permissions that count now (osyr/shell.py): none in a heard turn (the
+        microphone hears the room, not only the person: whatever it heard asks, as for the first time).
+        Every check of a saved rule goes through here, the program's own (shell, files, osyr commands,
+        the handover) included."""
+        return [] if self.heard else oshell.load()
+
     # --- What a remote provider reads -----------------------------------------------------
 
     def application_allowed(self, application, sess):
@@ -273,7 +289,7 @@ class Agent:
         rule = {"falken": application, "provider": who}
         allowed = sess.__dict__.setdefault("applications", set())
         withheld = sess.__dict__.setdefault("withheld", set())
-        if (application, who) in allowed or rule in oshell.load():
+        if (application, who) in allowed or rule in self.saved_rules():
             return True
         if (application, who) in withheld:
             return False
@@ -403,12 +419,25 @@ class Agent:
             self.trace("retry", **pinfo(p), http=err.status, type=err.type, wait=wait)
             self.ui.say(f"{D}[{p['name']} is busy ({err.type}); trying again in {wait:.0f} s]{R}")
 
+        shown = []
+
+        def show(piece):
+            shown.append(piece)
+            self.ui.text(piece)
+
         t0 = time.monotonic()
-        with claude.post(p, b, on_wait=waiting) as r:
-            rep = claude.read_stream(r, on_text=self.ui.text)
+        try:
+            with claude.post(p, b, on_wait=waiting) as r:
+                rep = claude.read_stream(r, on_text=show)
+        except BargeIn:
+            # The person spoke over the answer: what was written stays, nothing else runs
+            self.ui.say(f"\n{D}[interrupted: you spoke]{R}")
+            sess.last = {"seconds": round(time.monotonic() - t0, 1), "tokens": 0, "chars": len("".join(shown)),
+                         "exact": False, "stop": "barge_in"}
+            sess.claude_blocks = None
+            return "".join(shown), []
         dt = time.monotonic() - t0
-        if rep.text:
-            self.ui.text("\n")
+        self.voice("text_ends", bool(rep.text))
         c = claude.counts(rep.usage)
         sess.last = {"seconds": round(dt, 1), "tokens": c["tokens"], "prompt_tokens": c["prompt_tokens"],
                      "cache_read_input_tokens": c["cache_read_input_tokens"],
@@ -452,32 +481,39 @@ class Agent:
         reply, calls = [], {}
         t0, ntok = time.monotonic(), 0
         usage = timings = None
+        barged = False
         with self.request(messages, sess) as r:
-            for raw in r:
-                line = raw.decode("utf-8", "replace").strip()
-                if not line.startswith("data:"):
-                    continue
-                data = line[5:].strip()
-                if data == "[DONE]":
-                    break
-                chunk = json.loads(data)
-                usage = chunk.get("usage") or usage
-                timings = chunk.get("timings") or timings
-                delta = (chunk.get("choices") or [{}])[0].get("delta") or {}
-                piece = delta.get("content") or ""
-                if piece:
-                    ntok += 1
-                    reply.append(piece)
-                    self.ui.text(piece)
-                for tc in delta.get("tool_calls") or []:  # they arrive in pieces
-                    c = calls.setdefault(tc.get("index", 0), {"id": "", "name": "", "arguments": ""})
-                    c["id"] = tc.get("id") or c["id"]
-                    fn = tc.get("function") or {}
-                    c["name"] += fn.get("name") or ""
-                    c["arguments"] += fn.get("arguments") or ""
+            try:
+                for raw in r:
+                    line = raw.decode("utf-8", "replace").strip()
+                    if not line.startswith("data:"):
+                        continue
+                    data = line[5:].strip()
+                    if data == "[DONE]":
+                        break
+                    chunk = json.loads(data)
+                    usage = chunk.get("usage") or usage
+                    timings = chunk.get("timings") or timings
+                    delta = (chunk.get("choices") or [{}])[0].get("delta") or {}
+                    piece = delta.get("content") or ""
+                    if piece:
+                        ntok += 1
+                        reply.append(piece)
+                        self.ui.text(piece)
+                    for tc in delta.get("tool_calls") or []:  # they arrive in pieces
+                        c = calls.setdefault(tc.get("index", 0), {"id": "", "name": "", "arguments": ""})
+                        c["id"] = tc.get("id") or c["id"]
+                        fn = tc.get("function") or {}
+                        c["name"] += fn.get("name") or ""
+                        c["arguments"] += fn.get("arguments") or ""
+            except BargeIn:
+                # The person spoke over the answer: the connection is closed (the server stops writing),
+                # what was written stays and a half-written tool call does not run
+                barged, calls = True, {}
+                self.ui.say(f"\n{D}[interrupted: you spoke]{R}")
         dt = time.monotonic() - t0
-        if reply:
-            self.ui.text("\n")
+        if not barged:
+            self.voice("text_ends", bool(reply))
         # Output tokens as the server counts them (what a provider bills; 'osyr ai usage' sums them).
         # Counting the streamed pieces gave a remote model's output too low, and 0 for an answer
         # that only calls tools (1 Dec 2026): kept only for a server that says nothing.
@@ -882,7 +918,8 @@ class Agent:
         if early is not None:
             return early
         try:
-            out = self._run_tool(call, args, sess)
+            with self.voice("working"):  # (a UI that speaks says "one moment" when it is slow)
+                out = self._run_tool(call, args, sess)
         finally:
             self.tool_finished()
         if refused is not None and '"code": "USER_DECLINED"' in out[:80]:
@@ -939,24 +976,38 @@ class Agent:
 
     # --- One turn ------------------------------------------------------------------------
 
-    def turn(self, messages, sess, text, spoken_lang=None):
-        """User question -> answer, with whatever tools are needed."""
+    def turn(self, messages, sess, text, spoken_lang=None, heard=False):
+        """User question -> answer, with whatever tools are needed.
+
+        heard=True: the words came from a microphone left open (the laptop's conversation mode), which
+        hears whatever sounds in the room (a video, a podcast, another person, OSYR's own voice reading a
+        mail). They are answered, but they are not the person's typed words: the turn is tainted from its
+        start (as if it had read outside content), no saved "always" counts in it (saved_rules), and they
+        are not added to what the person said (sess.said: the names and sites looked up or opened without
+        asking) nor typed (FALKEN_TYPED: the addresses Mail sends to)."""
         messages.append({"role": "user", "content": text})
         self.turn_begins(sess, text)
-        # (the names the person typed: a lookup of one of them, or opening its site, is not asked about)
-        sess.said = getattr(sess, "said", set()) | shellguard.words(text)
-        sess.typed = (getattr(sess, "typed", "") + "\n" + str(text))[-TYPED_KEPT:]  # (their words, for Mail)
+        if not heard:
+            # (the names the person typed: a lookup of one of them, or opening its site, is not asked about)
+            sess.said = getattr(sess, "said", set()) | shellguard.words(text)
+            sess.typed = (getattr(sess, "typed", "") + "\n" + str(text))[-TYPED_KEPT:]  # (their words, for Mail)
         sess.spoken_lang = spoken_lang
         sess.question = text  # what was asked, for the log of the Falken applications
         sess.refused = set()  # what the person said no to in this turn
         sess.seen, sess.repeats = {}, 0  # result of each call of this turn, and how many came back the same
         sess.handover = None  # the second model, once the local one hands the task to it (ask_server)
-        sess.tainted = False  # outside content read in this turn (1.2): until the person's next message
+        # (outside content read in this turn (1.2): until the person's next typed message. A heard turn
+        # starts tainted, as if it had read outside content: what would then ask asks)
+        sess.tainted = bool(heard)
         sess.changed = []     # what the applications changed in a tainted turn, told at its end (F.5)
         home = (sess.provider, sess.ctx, sess.tools)
+        self.heard = bool(heard)
+        self.voice("turn_starts", bool(heard))
         try:
             self._turn(messages, sess, spoken_lang)
         finally:
+            self.heard = False
+            self.voice("turn_ends")
             self.report_changes(sess)
             self.turn_ends(sess)
             if sess.handover is not None:
@@ -986,6 +1037,14 @@ class Agent:
                     sess.open_apps.add(chosen)
         for _ in range(self.max_steps):
             sess.claude_blocks = None
+            if self.voice("interrupted") and len(messages) > start + 1:
+                # The person spoke while the tools ran: what was done stays and the turn ends here;
+                # their new words are answered next, with the conversation as it is
+                messages.append({"role": "assistant", "content": "(The user spoke and interrupted me; the steps "
+                                 "above were done.)", "provider": sess.provider["name"]})
+                self.ui.say(f"{D}[interrupted: you spoke]{R}")
+                break
+            self.voice("request_starts")  # (a request tried again starts with no half sentence of the one before)
             try:
                 sess.wait_warm()  # so they do not compete for the server's single slot
                 content, calls = self.complete(messages, sess)

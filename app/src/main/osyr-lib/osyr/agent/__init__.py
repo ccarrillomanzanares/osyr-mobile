@@ -7,7 +7,7 @@ and when, of what comes from outside, of what a remote provider may read, and of
     apps.py   the applications as the model's tools, and the system prompt's paragraph about them
     rules.py  what needs nobody to ask: outside content, a capability's declarations, sealed()
     core.py   Agent (a turn, the provider, the applications' calls, the questions), Session, Context
-    ui.py     UI: what the core needs from whoever shows the chat (lines, questions, events)
+    ui.py     UI: what the core needs from whoever shows the chat (lines, questions, events, the voice)
 
 Standard library only, and nothing that needs a terminal: it imports on any CPython 3.11 or later,
 the phone's included. Paths come from HOME and the XDG variables, as the rest of osyr's library.
@@ -23,4 +23,4 @@ the phone's included. Paths come from HOME and the XDG variables, as the rest of
 from .apps import Applications, one_tool  # noqa: F401
 from .core import Agent, Context, Session, remember_tool  # noqa: F401
 from .rules import OUTSIDE_NOTE, declined, falken_outside, sealed  # noqa: F401
-from .ui import UI, clean  # noqa: F401
+from .ui import UI, BargeIn, clean  # noqa: F401

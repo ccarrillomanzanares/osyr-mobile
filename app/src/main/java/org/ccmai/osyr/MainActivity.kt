@@ -101,6 +101,7 @@ class MainActivity : Activity(), ChatView {
         session.attach(this)
         views.onChange = { renderView() }
         renderView()
+        Sync.onOpen(this)
     }
 
     override fun onStop() {
@@ -137,10 +138,17 @@ class MainActivity : Activity(), ChatView {
                 requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
             }
         }
+        // A key change from another device is only taken with the person's yes, asked here
+        Sync.questioner = { q, answer -> syncDialog?.dismiss(); syncDialog = Sync.keyDialog(this, q, answer) }
     }
+
+    private var syncDialog: AlertDialog? = null
 
     override fun onPause() {
         Reminders.askPermission = null
+        Sync.questioner = null
+        syncDialog?.dismiss()  // not now: asked again at the next sync with the app open
+        syncDialog = null
         super.onPause()
     }
 
@@ -148,7 +156,8 @@ class MainActivity : Activity(), ChatView {
         menu.add(0, 1, 0, "New conversation")
         menu.add(0, 2, 1, "Provider settings")
         menu.add(0, 3, 2, "Restart the assistant")
-        menu.add(0, 4, 3, "Send a problem report")
+        menu.add(0, 5, 3, "Sync")
+        menu.add(0, 4, 4, "Send a problem report")
         return true
     }
 
@@ -158,6 +167,7 @@ class MainActivity : Activity(), ChatView {
             2 -> startActivity(Intent(this, SettingsActivity::class.java))
             3 -> startAgent()
             4 -> startActivity(Intent(this, ReportActivity::class.java))
+            5 -> startActivity(Intent(this, SyncActivity::class.java))
         }
         return true
     }
