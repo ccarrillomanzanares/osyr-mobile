@@ -32,7 +32,7 @@ logs, the Falken audit log of the other device (each device undoes its own chang
   and which devices connect from which address (said in SECURITY.md when this ships).
 - The service runs like the problem-report receiver today: its own account, no view of `/home`, code installed
   outside any checkout, behind the web server and the CDN, at `ccmai.org/osyr-sync/`. A space per person, with a
-  limit of size (for Carlos: to be set, e.g. 2 GB).
+  limit of size (for Carlos: 2 GB, his choice).
 
 ## 3. Pairing and keys
 
@@ -103,9 +103,6 @@ Taken by Carlos on 7 Dec 2026: through the VPS, encrypted end to end; a relay fr
 mail password typed on each device, never synced; on a conflict, both versions kept (the agenda: the last change
 wins and the other is kept in `.versions`).
 
-Open:
-
-| # | Question | Recommended |
-|---|---|---|
-| D-S6 | Space on the VPS per person | 2 GB to start (documents and photos of notes fit; music and photos are not synced) |
-| D-S7 | How long the server keeps deleted items' marks | 30 days |
+Also by Carlos, 7 Dec 2026: 2 GB on the VPS per person; start now, in parallel with the phone's tests, on an
+OSYR branch (`sync`, worktree `~/osyr-sync`); nothing installed on the VPS or merged into OSYR without asking him.
+Following the recommendation: deleted items' marks kept 30 days. The protocol: `docs/SYNC-PROTOCOL.md` on that branch.
