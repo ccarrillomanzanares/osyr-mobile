@@ -25,7 +25,7 @@ class PythonRuntime(private val context: Context) {
         val stamp = "${info.longVersionCode}-${info.lastUpdateTime}"
         val marker = File(files, "unpacked.stamp")
         if (!(marker.exists() && marker.readText() == stamp)) {
-            for (name in listOf("python", "falken", "osyr", "vendor")) {
+            for (name in listOf("python", "falken", "osyr", "osyr-lib", "vendor")) {
                 File(files, name).deleteRecursively()
                 unpack(name, files)
             }
@@ -62,9 +62,12 @@ class PythonRuntime(private val context: Context) {
 
     private fun unpack(path: String, target: File) {
         val names = context.assets.list(path) ?: return
-        if (names.isEmpty()) {  // a file (an empty folder is lost when packed)
-            File(target, path).also { it.parentFile?.mkdirs() }.outputStream().use { out ->
-                context.assets.open(path).use { it.copyTo(out) }
+        if (names.isEmpty()) {  // a file (an empty folder is lost when packed: then it is not there to open)
+            val dest = File(target, path).also { it.parentFile?.mkdirs() }
+            try {
+                context.assets.open(path).use { input -> dest.outputStream().use { input.copyTo(it) } }
+            } catch (e: java.io.FileNotFoundException) {
+                dest.mkdirs()
             }
             return
         }
@@ -81,14 +84,15 @@ class PythonRuntime(private val context: Context) {
         env["PATH"] = "${binDir.path}:/system/bin"
         env["HOME"] = home.path
         env["TMPDIR"] = context.cacheDir.path
-        env["PYTHONPATH"] = File(files, "vendor").path  // tzdata
+        // osyr-lib: the OSYR agent library (package "osyr", synced by a script); vendor: tzdata
+        env["PYTHONPATH"] = listOf(osyrDir, File(files, "osyr-lib"), File(files, "vendor")).joinToString(":") { it.path }
         env["SSL_CERT_FILE"] = caBundle.path
         env["PYTHONUTF8"] = "1"
         env["FALKEN_LIB"] = falkenDir.path
         env["FALKEN_APPS"] = File(falkenDir, "apps").path
         env["FALKEN_VIEW_CMD"] = "none"  // views are drawn by the app, not by a terminal
         pb.directory(home)
-        pb.redirectErrorStream(true)
+        pb.redirectErrorStream(false)  // the protocol is only on stdout; stderr is the log
         return pb
     }
 }

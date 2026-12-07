@@ -19,8 +19,8 @@ android {
         applicationId = "org.ccmai.osyr"
         minSdk = 29
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.0.3-trial"
+        versionCode = 4
+        versionName = "0.1.0-dev"
         ndk { abiFilters += "arm64-v8a" }
     }
 
@@ -85,6 +85,12 @@ androidComponents.onVariants { variant ->
             }
             into("falken") { from("src/main/falken") { exclude("**/__pycache__") } }
             into("osyr") { from("src/main/python") { exclude("**/__pycache__") } }
+            into("osyr-lib") { from("src/main/osyr-lib") { exclude("**/__pycache__") } }  // the osyr package, filled by a script
             into("vendor") { from("${rootDir}/third_party/vendor") { include("tzdata/**") } }
         }, GenerateTask::outputDir)
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")  // the real org.json: Android's is a stub on the JVM
 }
