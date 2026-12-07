@@ -177,7 +177,7 @@ class MainActivity : Activity(), ChatView {
     }
 
     private fun itemView(item: ChatItem): TextView = TextView(this).apply {
-        text = item.text
+        text = if (item.kind == ChatItem.Kind.OSYR) Markup.spans(item.text) else item.text
         setTextIsSelectable(true)
         val p = dp(8)
         setPadding(p, p / 2, p, p / 2)

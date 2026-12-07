@@ -96,6 +96,7 @@ class ChatSession(
     }
 
     override fun onSay(line: String) {
+        if (Markup.isSpeedLine(line)) return  // "[30 tokens, 5.3 tok/s]": the laptop's measure, noise here
         items.add(ChatItem(ChatItem.Kind.SAY, line))
         streaming = false
         view?.render()
