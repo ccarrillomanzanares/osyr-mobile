@@ -17,7 +17,7 @@ class SettingsActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        // (No FLAG_SECURE: the key is never shown here, and a screenshot of a failed test is how a problem is sent.)
         val old = app.settings.load()
         val url = field("Server address (https://...)", old?.url ?: "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
         val key = field(
@@ -31,6 +31,8 @@ class SettingsActivity : Activity() {
             "Context size (tokens)", (old?.context ?: ProviderConfig.DEFAULT_CONTEXT).toString(), InputType.TYPE_CLASS_NUMBER,
         )
         val save = Button(this).apply { text = "Save" }
+        val test = Button(this).apply { text = "Test connection" }
+        val result = TextView(this).apply { setTextIsSelectable(true) }
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             val p = (16 * resources.displayMetrics.density).toInt()
@@ -38,9 +40,24 @@ class SettingsActivity : Activity() {
             addView(TextView(this@SettingsActivity).apply {
                 text = "The model server OSYR talks to. The key is stored encrypted on this phone and is only given to the assistant when it starts."
             })
-            for (v in listOf(url, key, model, header, ctx, save)) addView(v)
+            for (v in listOf(url, key, model, header, ctx, save, test, result)) addView(v)
         }
         setContentView(ScrollView(this).apply { addView(col); fitsSystemWindows = true })
+
+        test.setOnClickListener {
+            val address = url.text.toString().trim()
+            UrlRule.problem(address)?.let { url.error = it; return@setOnClickListener }
+            val typed = key.text.toString().trim()
+            val p = ProviderConfig(address, if (typed.isEmpty() && old != null) old.apiKey else typed,
+                model.text.toString().trim(), ProviderConfig.DEFAULT_CONTEXT,
+                header.text.toString().trim().ifEmpty { "Authorization" })
+            result.text = "Testing…"
+            test.isEnabled = false
+            Thread {
+                val lines = ConnectionCheck.run(PythonRuntime(this), p)
+                runOnUiThread { result.text = lines.joinToString("\n"); test.isEnabled = true }
+            }.start()
+        }
 
         save.setOnClickListener {
             val address = url.text.toString().trim()
