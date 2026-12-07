@@ -23,6 +23,7 @@ class SettingsStore(context: Context) {
             url = url,
             apiKey = decryptKey(),
             model = prefs.getString("model", "") ?: "",
+            keyHeader = prefs.getString("key_header", "Authorization") ?: "Authorization",
             context = prefs.getInt("context", ProviderConfig.DEFAULT_CONTEXT),
         )
     }
@@ -31,7 +32,7 @@ class SettingsStore(context: Context) {
     fun hasKey(): Boolean = prefs.getString("key", null) != null
 
     fun save(p: ProviderConfig) {
-        val e = prefs.edit().putString("url", p.url).putString("model", p.model).putInt("context", p.context)
+        val e = prefs.edit().putString("url", p.url).putString("model", p.model).putString("key_header", p.keyHeader).putInt("context", p.context)
         if (p.apiKey.isEmpty()) {
             e.remove("key").remove("iv")
         } else {

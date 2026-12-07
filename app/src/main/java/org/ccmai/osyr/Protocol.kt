@@ -51,7 +51,8 @@ object Protocol {
         .put("t", "start")
         .put("provider", JSONObject()
             .put("name", "server").put("url", p.url).put("model", p.model)
-            .put("api_key", p.apiKey).put("context", p.context))
+            .put("api_key", p.apiKey).put("context", p.context)
+            .put("key_header", p.keyHeader))
         .toString()
 
     fun message(text: String): String = JSONObject().put("t", "message").put("text", text).toString()

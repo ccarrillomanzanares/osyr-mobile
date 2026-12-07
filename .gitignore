@@ -7,3 +7,5 @@ third_party/
 *.apk
 *.keystore
 *.jks
+.claude/
+__pycache__/

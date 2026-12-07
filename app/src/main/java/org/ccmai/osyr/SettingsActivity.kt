@@ -19,12 +19,14 @@ class SettingsActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         val old = app.settings.load()
-        val url = field("Server address (https://...)", old?.url ?: "", InputType.TYPE_TEXT_VARIATION_URI)
+        val url = field("Server address (https://...)", old?.url ?: "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
         val key = field(
             if (app.settings.hasKey()) "API key (leave empty to keep the saved one)" else "API key (optional)",
-            "", InputType.TYPE_TEXT_VARIATION_PASSWORD,
+            "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
         )
         val model = field("Model (optional)", old?.model ?: "", InputType.TYPE_CLASS_TEXT)
+        val header = field("Key header (Authorization, or e.g. X-API-Key)", old?.keyHeader ?: "Authorization",
+            InputType.TYPE_CLASS_TEXT)
         val ctx = field(
             "Context size (tokens)", (old?.context ?: ProviderConfig.DEFAULT_CONTEXT).toString(), InputType.TYPE_CLASS_NUMBER,
         )
@@ -36,7 +38,7 @@ class SettingsActivity : Activity() {
             addView(TextView(this@SettingsActivity).apply {
                 text = "The model server OSYR talks to. The key is stored encrypted on this phone and is only given to the assistant when it starts."
             })
-            for (v in listOf(url, key, model, ctx, save)) addView(v)
+            for (v in listOf(url, key, model, header, ctx, save)) addView(v)
         }
         setContentView(ScrollView(this).apply { addView(col); fitsSystemWindows = true })
 
@@ -47,7 +49,8 @@ class SettingsActivity : Activity() {
             if (context == null || context < 512) { ctx.error = "A number of at least 512"; return@setOnClickListener }
             val typed = key.text.toString().trim()
             val newKey = if (typed.isEmpty() && old != null) old.apiKey else typed
-            val p = ProviderConfig(address, newKey, model.text.toString().trim(), context)
+            val p = ProviderConfig(address, newKey, model.text.toString().trim(), context,
+                header.text.toString().trim().ifEmpty { "Authorization" })
             try {
                 app.settings.save(p)
             } catch (e: Exception) {

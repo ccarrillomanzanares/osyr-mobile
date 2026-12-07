@@ -9,11 +9,13 @@ data class ProviderConfig(
     val apiKey: String,
     val model: String,
     val context: Int = DEFAULT_CONTEXT,
+    /** The header the key goes in: "Authorization" (as "Bearer <key>") or another, e.g. X-API-Key. */
+    val keyHeader: String = "Authorization",
 ) {
     companion object { const val DEFAULT_CONTEXT = 32768 }
 
     // The key must never reach a log through toString().
-    override fun toString() = "ProviderConfig(url=$url, model=$model, context=$context, apiKey=***)"
+    override fun toString() = "ProviderConfig(url=$url, model=$model, context=$context, keyHeader=$keyHeader, apiKey=***)"
 }
 
 /** The rule for the server address: https, or http only to this phone's own or a private network address. */
