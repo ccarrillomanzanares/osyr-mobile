@@ -17,7 +17,7 @@ class SettingsActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // (No FLAG_SECURE: the key is never shown here, and a screenshot of a failed test is how a problem is sent.)
+        // (No FLAG_SECURE: the key field is masked, and a screenshot of a failed test is how a problem is sent.)
         val old = app.settings.load()
         val url = field("Server address (https://...)", old?.url ?: "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
         val key = field(
@@ -82,7 +82,10 @@ class SettingsActivity : Activity() {
     private fun field(hint: String, value: String, type: Int) = EditText(this).apply {
         this.hint = hint
         setText(value)
+        isSingleLine = true  // before inputType: setting it afterwards drops the password masking
         inputType = type
-        isSingleLine = true
+        if (type and InputType.TYPE_MASK_VARIATION == InputType.TYPE_TEXT_VARIATION_PASSWORD) {
+            transformationMethod = android.text.method.PasswordTransformationMethod.getInstance()
+        }
     }
 }
