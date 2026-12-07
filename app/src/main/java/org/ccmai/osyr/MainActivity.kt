@@ -163,7 +163,10 @@ class MainActivity : Activity(), ChatView {
     override fun render() {
         if (list.childCount > session.items.size) list.removeAllViews()
         while (list.childCount < session.items.size) list.addView(itemView(session.items[list.childCount]))
-        (list.getChildAt(list.childCount - 1) as? TextView)?.let { it.text = session.items.last().text }
+        (list.getChildAt(list.childCount - 1) as? TextView)?.let { v ->
+            val last = session.items.last()
+            v.text = if (last.kind == ChatItem.Kind.OSYR) Markup.spans(last.text) else last.text
+        }
         val s = session.state
         sendButton.isEnabled = s == ChatSession.State.READY
         restartButton.visibility = if (s == ChatSession.State.DEAD) View.VISIBLE else View.GONE
@@ -173,7 +176,9 @@ class MainActivity : Activity(), ChatView {
             ChatSession.State.DEAD -> "The assistant is not running."
             else -> ""
         }
-        scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
+        // scrollTo, not fullScroll: fullScroll moves the focus to the last (selectable) line and takes the
+        // keyboard away from the person typing while the assistant answers
+        scroll.post { scroll.scrollTo(0, list.height) }
     }
 
     private fun itemView(item: ChatItem): TextView = TextView(this).apply {
