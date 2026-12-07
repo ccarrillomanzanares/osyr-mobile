@@ -29,6 +29,8 @@ class ChatSession(
     private var process: AgentProcess? = null
     private var streaming = false  // the last item is an answer still arriving
     private var view: ChatView? = null
+    /** Called after every turn: what the assistant shows may have changed. */
+    var onTurnDone: (() -> Unit)? = null
 
     val canSend get() = state == State.READY
 
@@ -118,6 +120,7 @@ class ChatSession(
         streaming = false
         if (state == State.BUSY || state == State.STARTING) state = State.READY
         view?.render()
+        onTurnDone?.invoke()
     }
 
     override fun onError(message: String) {

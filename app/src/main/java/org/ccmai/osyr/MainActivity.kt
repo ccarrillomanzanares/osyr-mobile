@@ -29,6 +29,14 @@ class MainActivity : Activity(), ChatView {
     private lateinit var sendButton: Button
     private lateinit var restartButton: Button
     private var dialog: AlertDialog? = null
+    private val views get() = app.views
+    private lateinit var panel: LinearLayout
+    private lateinit var panelTitle: TextView
+    private lateinit var panelBack: Button
+    private lateinit var panelFold: Button
+    private lateinit var panelBody: LinearLayout
+    private lateinit var panelScroll: ScrollView
+    private var folded = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,8 +61,30 @@ class MainActivity : Activity(), ChatView {
             addView(input, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(sendButton)
         }
+        panelTitle = TextView(this).apply { textSize = 16f; setTypeface(null, Typeface.BOLD); setPadding(pad, 0, pad, 0) }
+        panelBack = Button(this).apply { text = "<"; setOnClickListener { views.current?.let { views.goBack(it.app) } } }
+        panelFold = Button(this).apply { text = "-"; setOnClickListener { folded = !folded; renderView() } }
+        val panelClose = Button(this).apply { text = "x"; setOnClickListener { views.current?.let { views.close(it.app) } } }
+        val panelHead = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            addView(panelBack)
+            addView(panelTitle, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(panelFold)
+            addView(panelClose)
+        }
+        panelBody = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad) }
+        panelScroll = ScrollView(this).apply { addView(panelBody) }
+        panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setBackgroundColor(Color.argb(24, 128, 128, 128))
+            addView(panelHead, LinearLayout.LayoutParams(-1, -2))
+            addView(panelScroll, LinearLayout.LayoutParams(-1, (resources.displayMetrics.heightPixels * 0.4).toInt()))
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            addView(panel, LinearLayout.LayoutParams(-1, -2))
             addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
             addView(status, LinearLayout.LayoutParams(-1, -2))
             addView(restartButton, LinearLayout.LayoutParams(-1, -2))
@@ -69,9 +99,12 @@ class MainActivity : Activity(), ChatView {
         super.onStart()
         if (session.state == ChatSession.State.STOPPED && app.settings.hasProvider()) startAgent()
         session.attach(this)
+        views.onChange = { renderView() }
+        renderView()
     }
 
     override fun onStop() {
+        views.onChange = null
         session.detach(this)
         dialog?.dismiss()  // shown again by attach() if the question is still open
         dialog = null
@@ -168,6 +201,90 @@ class MainActivity : Activity(), ChatView {
     override fun hideAsk() {
         dialog?.dismiss()
         dialog = null
+    }
+
+    /** The panel above the chat: what the assistant shows (a document or a list), drawn natively. */
+    private fun renderView() {
+        val doc = views.current
+        if (doc == null) {
+            panel.visibility = View.GONE
+            return
+        }
+        panel.visibility = View.VISIBLE
+        panelTitle.text = if (doc.status.isEmpty()) doc.title else "${doc.title}  (${doc.status})"
+        panelBack.visibility = if (views.canGoBack(doc.app)) View.VISIBLE else View.GONE
+        panelFold.text = if (folded) "+" else "-"
+        panelScroll.visibility = if (folded) View.GONE else View.VISIBLE
+        panelBody.removeAllViews()
+        if (doc.kind == "list") {
+            if (doc.rows.isEmpty()) panelBody.addView(plain("(nothing here)", dim = true))
+            doc.rows.forEach { panelBody.addView(rowView(doc, it)) }
+        } else {
+            if (doc.parts.isEmpty()) panelBody.addView(plain("(empty)", dim = true))
+            doc.parts.forEach { panelBody.addView(partView(it)) }
+        }
+    }
+
+    private fun plain(t: String, dim: Boolean = false) = TextView(this).apply {
+        text = t
+        textSize = 15f
+        if (dim) setTextColor(Color.GRAY)
+    }
+
+    private fun refView(ref: String) = TextView(this).apply {
+        text = ref
+        textSize = 12f
+        setTextColor(Color.GRAY)
+        minWidth = dp(28)
+        gravity = android.view.Gravity.END
+        setPadding(0, 0, dp(8), 0)
+    }
+
+    private fun rowView(doc: ViewDoc, row: Row): View {
+        val line = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(6), 0, dp(6))
+            addView(refView(row.ref))
+            addView(plain(row.text), LinearLayout.LayoutParams(0, -2, 1f))
+            if (row.detail.isNotEmpty()) addView(plain(row.detail, dim = true).apply { textSize = 12f })
+        }
+        if (row.canChoose) line.setOnClickListener { views.choose(doc.app, row.ref) }
+        return line
+    }
+
+    private fun partView(part: Part): View {
+        val blocks = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            part.blocks.forEach { addView(blockView(it)) }
+            if (part.blocks.isEmpty() && part.text.isNotEmpty()) addView(plain(part.text))
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(4), 0, dp(4))
+            addView(refView(part.ref), LinearLayout.LayoutParams(-2, -2))
+            addView(blocks, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+    }
+
+    private fun blockView(b: Block): View = when (b.kind) {
+        "heading" -> plain(b.text).apply { textSize = 19f; setTypeface(null, Typeface.BOLD) }
+        "item" -> plain("\u2022 " + b.text).apply { setPadding(dp(8) + dp(12) * (b.depth / 2), 0, 0, 0) }
+        "quote" -> plain(b.text).apply {
+            setPadding(dp(16), 0, 0, 0)
+            setTextColor(Color.DKGRAY)
+            setTypeface(null, Typeface.ITALIC)
+        }
+        "code" -> mono(b.lines.joinToString("\n"))
+        "table" -> mono(tableText(b.rows, b.header))
+        "rule" -> View(this).apply {
+            setBackgroundColor(Color.GRAY)
+            layoutParams = LinearLayout.LayoutParams(-1, dp(1)).apply { setMargins(0, dp(6), 0, dp(6)) }
+        }
+        else -> plain(b.text)
+    }
+
+    private fun mono(t: String) = android.widget.HorizontalScrollView(this).apply {
+        addView(TextView(context).apply { text = t; typeface = Typeface.MONOSPACE; textSize = 13f })
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()

@@ -11,12 +11,16 @@ class OsyrApp : Application() {
         private set
     lateinit var session: ChatSession
         private set
+    lateinit var views: ViewWatcher
+        private set
 
     override fun onCreate() {
         super.onCreate()
         settings = SettingsStore(this)
         val main = Handler(Looper.getMainLooper())
         val runtime = PythonRuntime(this)
+        views = ViewWatcher(runtime, deliver = { f -> main.post { f() } }, log = { Log.w("osyr-view", it) })
+        views.start()
         session = ChatSession { listener ->
             AgentProcess(
                 open = { PythonChannel.open(runtime) },
@@ -25,5 +29,6 @@ class OsyrApp : Application() {
                 log = { Log.w("osyr", it) },
             )
         }
+        session.onTurnDone = { views.refreshOpen() }
     }
 }
