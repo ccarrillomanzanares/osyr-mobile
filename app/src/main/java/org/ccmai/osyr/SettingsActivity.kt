@@ -25,8 +25,23 @@ class SettingsActivity : Activity() {
             "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
         )
         val model = field("Model (optional)", old?.model ?: "", InputType.TYPE_CLASS_TEXT)
-        val header = field("Key header (Authorization, or e.g. X-API-Key)", old?.keyHeader ?: "Authorization",
-            InputType.TYPE_CLASS_TEXT)
+        // How the key is sent: a list (the two forms servers use), with "Other" for a header of its own
+        val headerLabel = TextView(this).apply { text = "How the key is sent" }
+        val header = android.widget.Spinner(this)
+        val otherHeader = field("Header name", "", InputType.TYPE_CLASS_TEXT)
+        header.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
+            KeyHeaders.LABELS)
+        val start = old?.keyHeader ?: "Authorization"
+        header.setSelection(KeyHeaders.indexOf(start))
+        if (KeyHeaders.indexOf(start) == KeyHeaders.OTHER) otherHeader.setText(start)
+        otherHeader.visibility = if (KeyHeaders.indexOf(start) == KeyHeaders.OTHER) android.view.View.VISIBLE else android.view.View.GONE
+        header.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, v: android.view.View?, pos: Int, id: Long) {
+                otherHeader.visibility = if (pos == KeyHeaders.OTHER) android.view.View.VISIBLE else android.view.View.GONE
+            }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+        }
+        fun chosenHeader() = KeyHeaders.header(header.selectedItemPosition, otherHeader.text.toString())
         val ctx = field(
             "Context size (tokens)", (old?.context ?: ProviderConfig.DEFAULT_CONTEXT).toString(), InputType.TYPE_CLASS_NUMBER,
         )
@@ -40,7 +55,7 @@ class SettingsActivity : Activity() {
             addView(TextView(this@SettingsActivity).apply {
                 text = "The model server OSYR talks to. The key is stored encrypted on this phone and is only given to the assistant when it starts."
             })
-            for (v in listOf(url, key, model, header, ctx, save, test, result)) addView(v)
+            for (v in listOf(url, key, model, headerLabel, header, otherHeader, ctx, save, test, result)) addView(v)
         }
         setContentView(ScrollView(this).apply { addView(col); fitsSystemWindows = true })
 
@@ -50,12 +65,19 @@ class SettingsActivity : Activity() {
             val typed = key.text.toString().trim()
             val p = ProviderConfig(address, if (typed.isEmpty() && old != null) old.apiKey else typed,
                 model.text.toString().trim(), ProviderConfig.DEFAULT_CONTEXT,
-                header.text.toString().trim().ifEmpty { "Authorization" })
+                chosenHeader())
             result.text = "Testing…"
             test.isEnabled = false
             Thread {
                 val lines = ConnectionCheck.run(PythonRuntime(this), p)
-                runOnUiThread { result.text = lines.joinToString("\n"); test.isEnabled = true }
+                runOnUiThread {
+                    result.text = lines.joinToString("\n")
+                    test.isEnabled = true
+                    ConnectionCheck.workingHeader(lines)?.let { h ->
+                        header.setSelection(KeyHeaders.indexOf(h))
+                        if (KeyHeaders.indexOf(h) == KeyHeaders.OTHER) otherHeader.setText(h)
+                    }
+                }
             }.start()
         }
 
@@ -67,7 +89,7 @@ class SettingsActivity : Activity() {
             val typed = key.text.toString().trim()
             val newKey = if (typed.isEmpty() && old != null) old.apiKey else typed
             val p = ProviderConfig(address, newKey, model.text.toString().trim(), context,
-                header.text.toString().trim().ifEmpty { "Authorization" })
+                chosenHeader())
             try {
                 app.settings.save(p)
             } catch (e: Exception) {

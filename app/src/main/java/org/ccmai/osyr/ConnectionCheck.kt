@@ -7,6 +7,10 @@ import java.net.URI
 /** "Test connection": the server's name as Android finds it, then each step as the assistant's Python sees it
  *  (phone_check.py). Lines to show; never the key. */
 object ConnectionCheck {
+    /** The header the test found to work when the chosen one was refused (phone_check.py's "header" step). */
+    fun workingHeader(lines: List<String>): String? =
+        lines.firstOrNull { it.startsWith("PASS other header: ") }?.removePrefix("PASS other header: ")?.trim()
+
     fun run(py: PythonRuntime, p: ProviderConfig): List<String> {
         val out = mutableListOf<String>()
         val host = try { URI(p.url).host } catch (e: Exception) { null }

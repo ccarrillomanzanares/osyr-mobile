@@ -19,8 +19,8 @@ android {
         applicationId = "org.ccmai.osyr"
         minSdk = 29
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.1.0-dev5"
+        versionCode = 9
+        versionName = "0.1.0-dev6"
         ndk { abiFilters += "arm64-v8a" }
     }
 

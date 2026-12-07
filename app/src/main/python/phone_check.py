@@ -58,6 +58,18 @@ def main():
     except urllib.error.HTTPError as e:
         why = {401: "the key is wrong or missing", 403: "the key is wrong or missing"}.get(e.code, "")
         say("server", False, f"HTTP {e.code} {why}".strip())
+        if e.code in (401, 403) and p.get("api_key"):
+            # the key may be right and sent the wrong way: try the other usual header, to the same server only
+            chosen = (p.get("key_header") or "Authorization").lower()
+            other = "X-API-Key" if chosen == "authorization" else "Authorization"
+            value = ("Bearer " + p["api_key"]) if other == "Authorization" else p["api_key"]
+            retry = urllib.request.Request(req.full_url, headers={"User-Agent": "osyr-mobile", other: value})
+            try:
+                with urllib.request.urlopen(retry, timeout=20):
+                    pass
+                say("other header", True, other)
+            except (urllib.error.URLError, OSError):
+                pass
         return 1
     except (urllib.error.URLError, OSError, ValueError) as e:
         say("server", False, str(getattr(e, "reason", e)))
