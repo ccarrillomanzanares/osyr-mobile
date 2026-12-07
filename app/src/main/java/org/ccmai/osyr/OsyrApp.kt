@@ -29,6 +29,10 @@ class OsyrApp : Application() {
                 log = { Log.w("osyr", it) },
             )
         }
-        session.onTurnDone = { views.refreshOpen() }
+        session.onTurnDone = {
+            views.refreshOpen()
+            Reminders.check(this, "due")  // the agenda may have changed: the next alarm is set again
+        }
+        Reminders.check(this, "due")
     }
 }

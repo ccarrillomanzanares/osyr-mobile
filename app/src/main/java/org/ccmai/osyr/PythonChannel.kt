@@ -32,7 +32,7 @@ class PythonChannel(private val process: Process) : Channel {
 
     companion object {
         fun open(runtime: PythonRuntime): Channel {
-            runtime.prepare()
+            runtime.ensurePrepared()
             val pb = runtime.process("-u", "${runtime.osyrDir.path}/osyr_phone.py")
             return PythonChannel(pb.start())
         }

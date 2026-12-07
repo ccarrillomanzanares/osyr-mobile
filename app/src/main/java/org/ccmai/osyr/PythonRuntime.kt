@@ -21,6 +21,15 @@ class PythonRuntime(private val context: Context) {
     private val nativeDir = File(context.applicationInfo.nativeLibraryDir)
     val launcher = File(nativeDir, "libpylaunch.so")
 
+    /** [prepare], once in the life of the app's process: the agent, the views and the reminders share it, and
+     *  preparing again while one of them runs would take its files from under it. */
+    fun ensurePrepared() = synchronized(LOCK) {
+        if (!prepared) {
+            prepare()
+            prepared = true
+        }
+    }
+
     /** Unpacks what this version of the APK carries, if not done yet. */
     fun prepare() {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -110,6 +119,9 @@ class PythonRuntime(private val context: Context) {
     }
 
     companion object {
+        private val LOCK = Any()
+        @Volatile private var prepared = false
+
         /** FALKEN_VIEW_CMD: a JSON list; {app} is filled in by the Falken host. */
         fun viewCommand(osyrDir: File): String =
             org.json.JSONArray(listOf("python3", File(osyrDir, "phone_view.py").path, "hold", "{app}")).toString()

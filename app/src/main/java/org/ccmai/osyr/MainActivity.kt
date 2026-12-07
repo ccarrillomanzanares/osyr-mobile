@@ -126,6 +126,24 @@ class MainActivity : Activity(), ChatView {
         session.send(t)
     }
 
+    private var askedNotifications = false
+
+    override fun onResume() {
+        super.onResume()
+        // Asked when a reminder first needs it, never at the start; once per screen.
+        Reminders.askPermission = {
+            if (!askedNotifications && android.os.Build.VERSION.SDK_INT >= 33) {
+                askedNotifications = true
+                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
+            }
+        }
+    }
+
+    override fun onPause() {
+        Reminders.askPermission = null
+        super.onPause()
+    }
+
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menu.add(0, 1, 0, "New conversation")
         menu.add(0, 2, 1, "Provider settings")
