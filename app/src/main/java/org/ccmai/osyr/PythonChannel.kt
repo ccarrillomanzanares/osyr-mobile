@@ -1,0 +1,40 @@
+package org.ccmai.osyr
+
+import android.util.Log
+import java.io.BufferedReader
+import java.io.BufferedWriter
+
+/** The agent as a real child process: protocol on stdout and stdin, stderr to logcat (never merged). */
+class PythonChannel(private val process: Process) : Channel {
+    private val reader: BufferedReader = process.inputStream.bufferedReader(Charsets.UTF_8)
+    private val writer: BufferedWriter = process.outputStream.bufferedWriter(Charsets.UTF_8)
+
+    init {
+        Thread({
+            try {
+                process.errorStream.bufferedReader(Charsets.UTF_8).forEachLine { Log.w("osyr-python", it) }
+            } catch (_: Exception) {}
+        }, "osyr-agent-stderr").apply { isDaemon = true }.start()
+    }
+
+    override fun readLine(): String? = reader.readLine()
+
+    override fun writeLine(line: String) {
+        writer.write(line)
+        writer.write("\n")
+        writer.flush()
+    }
+
+    override fun close() {
+        try { writer.close() } catch (_: Exception) {}
+        process.destroy()
+    }
+
+    companion object {
+        fun open(runtime: PythonRuntime): Channel {
+            runtime.prepare()
+            val pb = runtime.process("-u", "${runtime.osyrDir.path}/osyr_phone.py")
+            return PythonChannel(pb.start())
+        }
+    }
+}
