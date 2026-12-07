@@ -13,17 +13,21 @@ class OsyrApp : Application() {
         private set
     lateinit var views: ViewWatcher
         private set
+    /** The last 500 lines the assistant's process wrote on stderr, for the problem report. */
+    lateinit var agentLog: LineRing
+        private set
 
     override fun onCreate() {
         super.onCreate()
         settings = SettingsStore(this)
+        agentLog = LineRing(java.io.File(cacheDir, "agent-stderr.log"))
         val main = Handler(Looper.getMainLooper())
         val runtime = PythonRuntime(this)
         views = ViewWatcher(runtime, deliver = { f -> main.post { f() } }, log = { Log.w("osyr-view", it) })
         views.start()
         session = ChatSession { listener ->
             AgentProcess(
-                open = { PythonChannel.open(runtime) },
+                open = { PythonChannel.open(runtime, agentLog) },
                 deliver = { f -> main.post { f() } },
                 listener = listener,
                 log = { Log.w("osyr", it) },

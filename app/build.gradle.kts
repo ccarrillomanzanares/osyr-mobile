@@ -10,6 +10,11 @@ if (!file("$pythonPrefix/lib/libpython$pythonVersion.so").exists()) {
     throw GradleException("No Python for Android in $pythonPrefix: run scripts/fetch-python.sh")
 }
 
+// The problem report's upload token: read at build time from local/diag.token (gitignored; scripts/diag-token.sh
+// copies it from OSYR's checkout). Without it the build works and the app says reports are not set up.
+val diagToken = rootProject.file("local/diag.token").takeIf { it.isFile }?.readText()?.trim().orEmpty()
+if (!Regex("[A-Za-z0-9._~+/=-]*").matches(diagToken)) throw GradleException("local/diag.token has characters a token does not have")
+
 android {
     namespace = "org.ccmai.osyr"
     compileSdk = 36
@@ -19,10 +24,14 @@ android {
         applicationId = "org.ccmai.osyr"
         minSdk = 29
         targetSdk = 36
-        versionCode = 11
-        versionName = "0.1.0-dev8"
+        versionCode = 12
+        versionName = "0.1.0-dev9"
+        buildConfigField("String", "DIAG_URL", "\"https://ccmai.org/osyr-diag/upload\"")
+        buildConfigField("String", "DIAG_TOKEN", "\"$diagToken\"")
         ndk { abiFilters += "arm64-v8a" }
     }
+
+    buildFeatures { buildConfig = true }
 
     // The launcher (libpylaunch.so) is a program, not a library: Android lets an app run programs only from
     // the folder its native libraries are unpacked to, so they must be unpacked at install.

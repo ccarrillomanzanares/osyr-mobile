@@ -148,6 +148,7 @@ class MainActivity : Activity(), ChatView {
         menu.add(0, 1, 0, "New conversation")
         menu.add(0, 2, 1, "Provider settings")
         menu.add(0, 3, 2, "Restart the assistant")
+        menu.add(0, 4, 3, "Send a problem report")
         return true
     }
 
@@ -156,6 +157,7 @@ class MainActivity : Activity(), ChatView {
             1 -> session.newConversation()
             2 -> startActivity(Intent(this, SettingsActivity::class.java))
             3 -> startAgent()
+            4 -> startActivity(Intent(this, ReportActivity::class.java))
         }
         return true
     }

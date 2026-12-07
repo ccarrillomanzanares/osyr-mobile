@@ -253,3 +253,13 @@ with Xiaomi's HyperOS 2.0 (build 2.0.221.0). What it changes in this plan:
   encrypted with the Android Keystore, key header), Notes and Agenda. Checked on the VPS with OSYR's scripted model
   (`tests/bridge_live.py`); not yet with the 35B nor on the phone. Missing for v0.1.0: the applications' views on
   the screen, reminders as notifications, the phone's wording of a few questions ("It is not on this computer").
+- 7 Dec 2026, **v0.1.0-dev9: "Send a problem report"** (menu). The person writes what happened, may tick "Include the
+  latest conversation" (off by default), sees the list of files and is asked "Send?" before anything leaves the phone;
+  success shows the report's name (the receiver returns it) to tell Carlos. Same receiver and closed list as the laptop's
+  `osyr-diag`: `phone_diag.py` builds the .tar.gz (description first; system facts; connection test without the key;
+  the app's own logcat; the last 500 lines of the assistant's stderr, a ring file in the cache; reminders as a count;
+  `osyr/appsdiag.py` for the applications: counts and yes/no only). Never the API key (also removed from every text if
+  it appears), notes, events, reminders' text. Upload: POST with `Authorization: Bearer <token>` and `X-OSYR-Host:
+  android-<model>`; https only (http only to 127.0.0.1, for tests). The token comes from `local/diag.token` (gitignored;
+  `scripts/diag-token.sh` copies it from `~/osyr/local/diag.token`) into `BuildConfig` at build time; without it the build
+  works and the screen says reports are not set up. Not tried on a phone.

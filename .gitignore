@@ -3,7 +3,8 @@ build/
 app/build/
 app/.cxx/
 local.properties
-third_party/
+third_party
+local/
 *.apk
 *.keystore
 *.jks

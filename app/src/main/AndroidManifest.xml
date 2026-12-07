@@ -29,6 +29,10 @@
             android:name=".SettingsActivity"
             android:exported="false"
             android:label="Provider settings" />
+        <activity
+            android:name=".ReportActivity"
+            android:exported="false"
+            android:label="Send a problem report" />
         <receiver
             android:name=".ReminderReceiver"
             android:exported="false" />
