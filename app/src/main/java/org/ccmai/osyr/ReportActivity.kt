@@ -112,7 +112,7 @@ class ReportActivity : Activity() {
                     is UploadResult.Sent -> {
                         b.file.delete()
                                 result.text = if (r.name.isEmpty()) "Sent. Thank you." else
-                            "Sent. Thank you.\n\nThe report's name is:\n${r.name}\n\nTell Carlos this name."
+                            "Sent. Thank you.\n\nThe report's name is:\n${r.name}\n\nTell the owner this name."
                     }
                     is UploadResult.Failed -> {
                         // kept until this screen closes: "Prepare the report" makes a new one, which is shown again

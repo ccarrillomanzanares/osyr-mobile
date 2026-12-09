@@ -1,6 +1,6 @@
 # osyr-mobile — context for Claude Code
 
-OSYR for phones: an **Android app** with the OSYR assistant (Carlos's choice, 7 Dec 2026). Not a replacement OS.
+OSYR for phones: an **Android app** with the OSYR assistant (the owner's choice, 7 Dec 2026). Not a replacement OS.
 It installs on any Android phone, without changing its system.
 
 - **What it is:** the chat, voice and the Falken applications (Notes, Agenda, Music, Photos, Mail, browser, office…)
@@ -10,8 +10,8 @@ It installs on any Android phone, without changing its system.
   applications (~/falken), the security rules (~/osyr/docs/SECURITY.md, SECURITY-PLAN.md), the benchmark families
   (~/osyr/bench/wordings). Read ~/osyr/CLAUDE.md, docs/ARCHITECTURE.md and docs/APPS-PLAN.md first.
 - **First step:** write docs/PLAN.md (what is shared and how, model on the phone, voice, security on Android,
-  building on this VPS, hours) and ask Carlos its decisions before writing code.
+  building on this VPS, hours) and ask the owner its decisions before writing code.
 - **Disk:** the VPS has about 65 GB free (7 Dec 2026). The Android SDK, NDK and Gradle caches take about 15-20 GB;
   keep models out of the repository.
 - Project language: English everywhere (docs, comments, file names, UI messages), as in OSYR.
-- The rules in ~/.claude/CLAUDE.md apply (answers to Carlos in Spanish, short; agent organization; version numbers).
+- The rules in ~/.claude/CLAUDE.md apply (answers to the owner in Spanish, short; agent organization; version numbers).

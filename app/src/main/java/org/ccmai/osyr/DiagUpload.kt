@@ -61,7 +61,7 @@ object DiagUpload {
             411, 400 -> "The report server did not understand the upload ($code: $said). Try again."
             413 -> "The report is too large for the server (the limit is 64 MB)."
             429 -> "The report server says: ${said.ifEmpty { "too many reports" }}. Try again later."
-            507 -> "The report server is full. Tell Carlos, it needs space."
+            507 -> "The report server is full. Tell the owner, it needs space."
             in 500..599 -> "The report server had a problem ($code). Try again later."
             else -> "The report server answered $code${if (said.isEmpty()) "" else ": $said"}."
         }

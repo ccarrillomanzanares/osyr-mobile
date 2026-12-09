@@ -1,6 +1,6 @@
 # Syncing one person's OSYR devices — plan
 
-7 December 2026. Carlos: the OSYR devices of one person (the laptop, the phone) keep the same agenda, mail,
+7 December 2026. From the owner: the OSYR devices of one person (the laptop, the phone) keep the same agenda, mail,
 conversations and documents. His choices that day: **through his VPS, encrypted end to end** (first "directly
 between the devices", changed the same day: through the VPS it also works away from home, and no device has to
 listen), **everything at once** (notes, agenda, mail, conversations, documents), **planned now**, while v0.1.0 of
@@ -22,7 +22,7 @@ logs, the Falken audit log of the other device (each device undoes its own chang
 
 ## 2. Through the VPS, which reads nothing
 
-- Every device **connects out** to a small service on the person's server (for Carlos, ccmai.org; anyone can run
+- Every device **connects out** to a small service on the person's server (for the owner, ccmai.org; anyone can run
   it on theirs, as llama-hardened). No device listens: OSYR's rule that nothing listens (SECURITY.md layer 9, R6)
   stays as it is. It works at home and away, and a device that was off catches up when it connects.
 - **The server only keeps encrypted pieces.** Each item (a note, a document, an agenda event, a conversation) is
@@ -32,7 +32,7 @@ logs, the Falken audit log of the other device (each device undoes its own chang
   and which devices connect from which address (said in SECURITY.md when this ships).
 - The service runs like the problem-report receiver today: its own account, no view of `/home`, code installed
   outside any checkout, behind the web server and the CDN, at `ccmai.org/osyr-sync/`. A space per person, with a
-  limit of size (for Carlos: 2 GB, his choice).
+  limit of size (for the owner: 2 GB, his choice).
 
 ## 3. Pairing and keys
 
@@ -86,7 +86,7 @@ logs, the Falken audit log of the other device (each device undoes its own chang
   until the branch is merged).
 - Tests: the server and two devices simulated on the VPS (two folders, two processes), every case of section 4 with
   a test, and an attacker's server (one that swaps, replays or drops items) that the devices must catch; then the
-  laptop in QEMU and the phone; then Carlos's laptop and phone.
+  laptop in QEMU and the phone; then the owner's laptop and phone.
 
 ## 7. Phases and hours
 
@@ -97,16 +97,16 @@ logs, the Falken audit log of the other device (each device undoes its own chang
 | S2 | Agenda merged by event | 6–8 |
 | S3 | Conversations and memory notes | 4–6 |
 | S4 | Mail: the account's settings on each device, the password typed on each (needs the phone's Mail, phase 4 of PLAN.md) | 3–4 + Mail itself |
-| S5 | Independent security review (server, crypto, pairing), then Carlos's laptop and phone | 5–7 |
+| S5 | Independent security review (server, crypto, pairing), then the owner's laptop and phone | 5–7 |
 
 About 40–50 hours, plus the phone's Mail application (10–14 h, already in PLAN.md).
 
 ## 8. Decisions
 
-Taken by Carlos on 7 Dec 2026: through the VPS, encrypted end to end; a relay from the start (it is the VPS); the
+Taken by the owner on 7 Dec 2026: through the VPS, encrypted end to end; a relay from the start (it is the VPS); the
 mail password typed on each device, never synced; on a conflict, both versions kept (the agenda: the last change
 wins and the other is kept in `.versions`).
 
-Also by Carlos, 7 Dec 2026: 2 GB on the VPS per person; start now, in parallel with the phone's tests, on an
+Also by the owner, 7 Dec 2026: 2 GB on the VPS per person; start now, in parallel with the phone's tests, on an
 OSYR branch (`sync`, worktree `~/osyr-sync`); nothing installed on the VPS or merged into OSYR without asking him.
 Following the recommendation: deleted items' marks kept 30 days. The protocol: `docs/SYNC-PROTOCOL.md` on that branch.

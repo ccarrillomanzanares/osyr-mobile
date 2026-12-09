@@ -1,9 +1,9 @@
 # OSYR for phones — plan
 
-7 December 2026. An ordinary Android app with the OSYR assistant and the Falken applications (Carlos, 7 Dec 2026).
+7 December 2026. An ordinary Android app with the OSYR assistant and the Falken applications (the owner, 7 Dec 2026).
 It installs like any other app and changes nothing in the phone's system. This plan says what is shared with OSYR
 and how, which model answers, voice, security, how it is built and tested on the VPS, and the hours. The
-decisions taken by Carlos are at the end (D1–D8).
+decisions taken by the owner are at the end (D1–D8).
 
 Read with it: `~/osyr/docs/ARCHITECTURE.md` (the agent, "Falken applications"), `~/osyr/docs/APPS-PLAN.md`,
 `~/osyr/docs/SECURITY.md` and `SECURITY-PLAN.md`, `~/falken/README.md` and `~/falken/reference/README.md`.
@@ -70,14 +70,14 @@ rules, the two would drift and the phone's would never be tested by the benchmar
   where Android lets an app run its own programs (the native-library folder). The host starts each application as
   a real child process, exactly as on the laptop.
 
-Recommended: the official package, if the launcher works on Carlos's phone, because the host and the apps then
+Recommended: the official package, if the launcher works on the owner's phone, because the host and the apps then
 run unchanged and each application call is its own process, as on the laptop. Chaquopy otherwise.
 
 ## 4. Which model answers
 
 The same three as on the laptop, the same OpenAI-compatible request, the same provider settings:
 
-1. **The person's own server.** For Carlos, the Qwen4-35B-A3B on this VPS (llama-hardened). Paired from the phone by
+1. **The person's own server.** For the owner, the Qwen4-35B-A3B on this VPS (llama-hardened). Paired from the phone by
    scanning the QR the pairing page shows (`/osyr-diag/pair`, SECURITY-PLAN 2.7 fixed first). Measured on the
    wordings: 93 % (mp1, 7 Dec). The best answers, and nothing on the phone's battery.
 2. **An external provider** with the person's key (Claude through `claude.py`, or any OpenAI-compatible one).
@@ -87,7 +87,7 @@ What is known about 3: on a Snapdragon 8 Gen 3 one report gives a 4B Q4 at 2.4�
 15 tokens/s read. With Notes and Agenda the fixed prompt is about 4,700 tokens (form A, `named`): five minutes the
 first time (then kept on disk, as the laptop keeps it), and 30–60 s for a short answer. The 4B scores 87 % on the
 wordings, the 2B 23 points less than the 4B on the families (24 Nov). So the model on the phone is an offline
-option measured on Carlos's phone, not the base (on the Redmi 15C it is not usable for the applications: section
+option measured on the owner's phone, not the base (on the Redmi 15C it is not usable for the applications: section
 10). The models are downloaded by the app, never inside the APK nor in this
 repository. See D2.
 
@@ -119,7 +119,7 @@ Each rule of OSYR, what enforces it on the laptop, and what enforces it on the p
 | The assistant's shell, `shellguard` | 1,200+ cases | **there is no shell** |
 | Each application call in a box of its own (F.1) | bwrap per call (planned) | not available to an ordinary app. Child processes at least (section 3); `isolatedProcess` services to be tried later (no permissions, no network) |
 | Network: nothing listens; https only | nftables, loopback | nothing listens (no server, no exported service); Network Security Config: https only, no user-added CAs |
-| Signed releases, key off the build server (R7) | `sign-release.sh` on Carlos's computer | the APK's signing key on Carlos's computer, never on the VPS; the VPS signs only test builds with a debug key. See D7 |
+| Signed releases, key off the build server (R7) | `sign-release.sh` on the owner's computer | the APK's signing key on the owner's computer, never on the VPS; the VPS signs only test builds with a debug key. See D7 |
 | Test switches do nothing in production (R9) | `/etc/osyr/testing` | the switches compiled only into the debug build |
 | Logged, and only the person sends a problem report | audit, journal, `osyr-diag` | Falken's audit log in private storage; a report the person sends, with the same closed list (counts, codes, never texts) to the same receiver |
 | Backups | `osyr backup` without keys | `allowBackup="false"` (Android's cloud backup would copy notes and keys to Google); export is the person's act |
@@ -155,12 +155,12 @@ Sync with the laptop's `~/Notes`, `~/Calendar/agenda.ics` and `~/Mail` is not in
      Agenda, Mail, Photos and Music run against the phone's core on the VPS (x86, same Python), with the 35B here
      and the 4B/2B; the numbers are comparable with OSYR's runs. A driver for the core, not a pseudo-terminal.
   3. **The Kotlin side**: JVM unit tests and Robolectric (the bridge, the views, the dialogs) in the build.
-  4. **On a real phone**: Carlos's, with a debug APK downloaded from a private address on ccmai.org (or `adb` over
+  4. **On a real phone**: the owner's, with a debug APK downloaded from a private address on ccmai.org (or `adb` over
      wifi if he wants). Each version gets a short checklist (start, pairing, a note by voice, a reminder fires, a
      confirmation, the model on the phone).
-  5. Firebase Test Lab (real phones in Google's cloud; 5 runs a day free) only if Carlos agrees: it is an outside
+  5. Firebase Test Lab (real phones in Google's cloud; 5 runs a day free) only if the owner agrees: it is an outside
      service with a Google account.
-- **Version numbers:** the app's own, `v0.1.0` first, by Carlos's rule (`~/osyr/docs/VERSIONING.md` applies as is).
+- **Version numbers:** the app's own, `v0.1.0` first, by the owner's rule (`~/osyr/docs/VERSIONING.md` applies as is).
 - **Publishing:** the signed APK at `ccmai.org/osyr/mobile/` with its sha256. Google's developer verification is
   enforced in four countries since 30 Sep 2026 and worldwide in 2027; until then a downloaded APK installs with
   Android's usual warning. Later: register as a developer (identity, package name, key) or F-Droid (they build from
@@ -173,11 +173,11 @@ phase that touches security, an independent review (opus) of the code.
 
 | Phase | What | Hours | Waits / needs |
 |---|---|---|---|
-| 0. Trial | Install the tools; an APK that runs Notes through the Falken host in embedded Python, both ways of section 3; size of the APK; on Carlos's phone | 4–6 | Carlos installs one APK and says what he sees |
+| 0. Trial | Install the tools; an APK that runs Notes through the Falken host in embedded Python, both ways of section 3; size of the APK; on the owner's phone | 4–6 | The owner installs one APK and says what he sees |
 | 1. Shared core | `osyr/agent/` lifted out of `osyr-chat`, in the OSYR repository; `osyr-chat` uses it; all OSYR tests and a wordings run show no change | 8–12 | a Lambda run of the wordings (about 2 h), or the 35B here |
-| 2. v0.1.0 | Chat, pairing with the server, an external provider, Notes and Agenda, the native views, questions by tap, reminders as notifications, undo, the problem report | 12–16 | Carlos's phone |
+| 2. v0.1.0 | Chat, pairing with the server, an external provider, Notes and Agenda, the native views, questions by tap, reminders as notifications, undo, the problem report | 12–16 | the owner's phone |
 | 3. Voice | sherpa-onnx, Whisper small, Piper; spoken answers | 6–8 | |
-| 4. Mail, Photos, Music | Mail (account set up only by the person), Photos from the media folders, Music with Media3 (the player back-end in Falken) | 10–14 | Carlos's test mail account (the one already planned for OSYR) |
+| 4. Mail, Photos, Music | Mail (account set up only by the person), Photos from the media folders, Music with Media3 (the player back-end in Falken) | 10–14 | the owner's test mail account (the one already planned for OSYR) |
 | 5. Model on the phone | llama.cpp NDK, download of the model, measured on the Redmi 15C (2B and 0.8B on the CPU; it has no GPU back-end worth trying) | 4–6 | |
 | 6. Review and benchmark | The phone's core on every applications family; security review of the whole app | 4–6 | |
 
@@ -185,22 +185,22 @@ About 45–70 hours in all. Phases 2 to 5 can partly go in parallel once phase 1
 
 ## 10. Decisions
 
-Taken by Carlos on 7 Dec 2026:
+Taken by the owner on 7 Dec 2026:
 
 | # | Question | Decision |
 |---|---|---|
 | D1 | The agent's rules: shared with the laptop or copied? | **Shared**: lifted from `osyr-chat` into a library of the OSYR repository (`osyr/agent/`), used by both; checked with OSYR's tests and a wordings run |
 | D2 | Which model answers by default? | **The person's own server** (the 35B); the model on the phone is an option measured in phase 5 |
 | D3 | Where the data live? | **Private to the app**, out by "share/export" when the person asks |
-| D4 | Which phone is the test phone? | **Carlos's Redmi 15C** (below) |
+| D4 | Which phone is the test phone? | **the owner's Redmi 15C** (below) |
 | D6 | First applications in v0.1.0 | **Notes and Agenda**; Mail, Photos and Music in phase 4 |
 
-Asked, not answered yet; the plan follows the recommended one until Carlos says otherwise:
+Asked, not answered yet; the plan follows the recommended one until the owner says otherwise:
 
 | # | Question | Followed for now | Other |
 |---|---|---|---|
 | D5 | Voice | Local (sherpa-onnx); a spoken yes never confirms | Android's recogniser (sends audio to Google on many phones) |
-| D7 | The APK's signing key | On Carlos's computer, as OSYR's releases; the VPS signs only test builds | On the VPS |
+| D7 | The APK's signing key | On the owner's computer, as OSYR's releases; the VPS signs only test builds | On the VPS |
 | D8 | Sync with the laptop | Later, after v0.1.0 | In v0.1.0 |
 
 ### The test phone: Redmi 15C
@@ -224,7 +224,7 @@ with Xiaomi's HyperOS 2.0 (build 2.0.221.0). What it changes in this plan:
 
 ## 11. Status
 
-- 7 Dec 2026: plan written; D1–D4 and D6 decided by Carlos; D5, D7, D8 follow the recommended choice until he
+- 7 Dec 2026: plan written; D1–D4 and D6 decided by the owner; D5, D7, D8 follow the recommended choice until he
   answers. Next: phase 0.
 - 7 Dec 2026, phase 0 started. On the VPS: JDK 17, Android command-line tools, SDK 36, build tools 36, NDK
   r28c (`~/android-sdk`, 2.7 GB), Gradle 9.6 with AGP 9.5.3 (Kotlin built into AGP, no Kotlin plugin). Python is
@@ -234,7 +234,7 @@ with Xiaomi's HyperOS 2.0 (build 2.0.221.0). What it changes in this plan:
   `python3` on PATH as a link to it, so the Falken host starts every application as a child process, as on the
   laptop; no JNI. The trial (`app/src/main/python/smoke.py`: Python, stdlib, ssl, https, time zones, a child
   process, Notes create/add/get/delete-asks/undo, Agenda add/find) passes 8 of 8 on the VPS. Debug APK 13 MB, sent
-  to Carlos to run on the Redmi 15C. Phase 1 (the shared core) runs in parallel in OSYR's branch `agent-core`.
+  to the owner to run on the Redmi 15C. Phase 1 (the shared core) runs in parallel in OSYR's branch `agent-core`.
 - 7 Dec 2026, **phase 0 passed on the Redmi 15C** (trial 0.0.3, 8 of 8, twice). What the phone taught, now in the
   build: AGP leaves asset folders starting with `_` out unless `ignoreAssetsPattern` says otherwise (`zipfile/_path`);
   Python's zoneinfo cannot read Android's time zone file, so `tzdata` 2026.6 from PyPI is bundled (sha256 checked);
@@ -245,17 +245,17 @@ with Xiaomi's HyperOS 2.0 (build 2.0.221.0). What it changes in this plan:
   official CPython package with the launcher is kept; Chaquopy is not needed. Test APKs go to an unlisted address
   under `ccmai.org/osyr/releases/mobile/` (outside the `ccmaiorg` mirror).
 - 7 Dec 2026, **phase 1 done**: the agent's core is a library in OSYR (`osyr/agent/`: apps, rules, core, ui),
-  used by `osyr-chat` and by the phone (merged in OSYR fadd262 with Carlos's yes; the laptop unchanged: same
+  used by `osyr-chat` and by the phone (merged in OSYR fadd262 with the owner's yes; the laptop unchanged: same
   prompt and tools byte for byte, all host-side tests pass; reviewed independently). The phone copies it with
   `scripts/osyr-sync.sh` and runs it behind `osyr_phone.py` (a line protocol), with the phone's wording of the
   applications paragraph (`prompt_text(phone=True)`).
-- 7 Dec 2026, **v0.1.0-dev** sent to Carlos: chat screen, questions with Yes/No/Always, the provider settings (key
+- 7 Dec 2026, **v0.1.0-dev** sent to the owner: chat screen, questions with Yes/No/Always, the provider settings (key
   encrypted with the Android Keystore, key header), Notes and Agenda. Checked on the VPS with OSYR's scripted model
   (`tests/bridge_live.py`); not yet with the 35B nor on the phone. Missing for v0.1.0: the applications' views on
   the screen, reminders as notifications, the phone's wording of a few questions ("It is not on this computer").
 - 7 Dec 2026, **v0.1.0-dev9: "Send a problem report"** (menu). The person writes what happened, may tick "Include the
   latest conversation" (off by default), sees the list of files and is asked "Send?" before anything leaves the phone;
-  success shows the report's name (the receiver returns it) to tell Carlos. Same receiver and closed list as the laptop's
+  success shows the report's name (the receiver returns it) to tell the owner. Same receiver and closed list as the laptop's
   `osyr-diag`: `phone_diag.py` builds the .tar.gz (description first; system facts; connection test without the key;
   the app's own logcat; the last 500 lines of the assistant's stderr, a ring file in the cache; reminders as a count;
   `osyr/appsdiag.py` for the applications: counts and yes/no only). Never the API key (also removed from every text if
